@@ -13,7 +13,7 @@ import { apiRoutes } from "../api.ts";
 import { GreetingName } from "../model.ts";
 import { AppInfo } from "../service.ts";
 import { AppClient } from "./api.ts";
-import { FetchGreeting, GreetingFailure, Message } from "./main.ts";
+import { AppMessage, FetchGreeting, GreetingFailure } from "./App.ts";
 
 const ada = GreetingName.make("Ada");
 
@@ -55,8 +55,10 @@ const stalledFetch = Effect.gen(function* () {
 });
 
 const runGreeting = (name: GreetingName, fetch: typeof globalThis.fetch) =>
-  FetchGreeting({ name }).effect.pipe(
-    Effect.provide(AppClient.layerAt("http://app/api/rpc")),
+  FetchGreeting.make({ name }).effect.pipe(
+    Effect.provide(
+      FetchGreeting.layer.pipe(Layer.provide(AppClient.layerAt("http://app/api/rpc"))),
+    ),
     Effect.provideService(FetchHttpClient.Fetch, fetch),
   );
 
@@ -65,7 +67,7 @@ describe("FetchGreeting", () => {
     Effect.gen(function* () {
       const fetch = yield* serveApi(AppInfo.layer("Starter"));
       expect(yield* runGreeting(ada, fetch)).toEqual(
-        Message.SucceededFetchGreeting({ greeting: { message: "Hello, Ada!", app: "Starter" } }),
+        AppMessage.SucceededFetchGreeting({ greeting: { message: "Hello, Ada!", app: "Starter" } }),
       );
     }),
   );
@@ -75,7 +77,7 @@ describe("FetchGreeting", () => {
       const fetch = yield* serveApi(AppInfo.layer("Starter"));
       const admin = GreetingName.make("admin");
       expect(yield* runGreeting(admin, fetch)).toEqual(
-        Message.FailedFetchGreeting({ failure: GreetingFailure.ReservedName({ name: admin }) }),
+        AppMessage.FailedFetchGreeting({ failure: GreetingFailure.ReservedName({ name: admin }) }),
       );
     }),
   );
@@ -91,7 +93,7 @@ describe("FetchGreeting", () => {
       );
       const result = yield* runGreeting(ada, fetch).pipe(Effect.provide(Logger.layer([logger])));
       expect(result).toEqual(
-        Message.FailedFetchGreeting({ failure: GreetingFailure.Unavailable() }),
+        AppMessage.FailedFetchGreeting({ failure: GreetingFailure.Unavailable() }),
       );
       expect(logs).toContain("Error: Greeting failed unexpectedly");
     }),
@@ -106,7 +108,7 @@ describe("FetchGreeting", () => {
       const offline = fakeFetch(() => Promise.reject(new TypeError("offline")));
       const result = yield* runGreeting(ada, offline).pipe(Effect.provide(Logger.layer([logger])));
       expect(result).toEqual(
-        Message.FailedFetchGreeting({ failure: GreetingFailure.Unavailable() }),
+        AppMessage.FailedFetchGreeting({ failure: GreetingFailure.Unavailable() }),
       );
       expect(logs).toEqual([]);
     }),
@@ -121,7 +123,7 @@ describe("FetchGreeting", () => {
       expect(yield* Deferred.isDone(aborted)).toBe(false);
       yield* TestClock.adjust("1 millis");
       expect(yield* Fiber.join(fiber)).toEqual(
-        Message.FailedFetchGreeting({ failure: GreetingFailure.Unavailable() }),
+        AppMessage.FailedFetchGreeting({ failure: GreetingFailure.Unavailable() }),
       );
       expect(yield* Deferred.isDone(aborted)).toBe(true);
     }),

@@ -8,9 +8,11 @@ const host = "127.0.0.1";
  * Builds the UI into its own folder and serves it with `vite preview`. The
  * preview is static: specs answer `/api/*` with the real routes from
  * `src/api.ts` (see e2e/api.ts), so no Worker, Alchemy, or Cloudflare runs.
+ * `--bypass-lock` lets the two previews run side by side: Vite 8.4 refuses a
+ * second build or preview of the same project while one is running.
  */
 const preview = (port: number, outDir: string) => ({
-  command: `vite build --outDir ${outDir} --emptyOutDir --logLevel warn && vite preview --outDir ${outDir} --host ${host} --port ${port} --strictPort`,
+  command: `vite build --outDir ${outDir} --emptyOutDir --logLevel warn --bypass-lock && vite preview --outDir ${outDir} --host ${host} --port ${port} --strictPort --bypass-lock`,
   reuseExistingServer: false,
   timeout: 120_000,
   stdout: "ignore" as const,

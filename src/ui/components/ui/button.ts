@@ -1,7 +1,7 @@
-import { Button as FoldkitButton } from "@foldkit/ui";
-import type { Attribute, Html, HtmlBuilder } from "foldkit/html";
+import type { Html } from "effect/ui/html";
+import { Button as KitButton, type ButtonProps } from "effect/ui/kit";
 
-import { cn } from "@/lib/utils";
+import { cn, mergeClass } from "@/lib/utils";
 
 /** Button variant keys. Sync with `buttonVariants` is compiler-enforced:
  *  `buttonVariants` is `Record<ButtonVariant, string>` (missing key = error)
@@ -59,50 +59,28 @@ export type ButtonSize = (typeof buttonSizeKeys)[number];
 const buttonBase =
   "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-3 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*='size-'])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none [&_svg]:pointer-events-none [&_svg]:shrink-0 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50";
 
-/** The button's classes, for a link that should look like one. */
-export const buttonClass = (
-  config: Readonly<{ variant?: ButtonVariant; size?: ButtonSize; className?: string }>,
-) =>
-  cn(
-    buttonBase,
-    buttonVariants[config.variant ?? "default"],
-    buttonSizes[config.size ?? "default"],
-    config.className,
-  );
+export type ButtonStyle = Readonly<{ variant?: ButtonVariant; size?: ButtonSize }>;
 
-export type ButtonConfig<M> = Readonly<{
-  onClick?: M;
-  isDisabled?: boolean;
-  type?: "button" | "submit" | "reset";
-  isAutofocus?: boolean;
-  variant?: ButtonVariant;
-  size?: ButtonSize;
-  className?: string;
-  /** Extra attributes merged onto the button element (ids, handlers,
-   *  popoover anchors, …). */
-  attributes?: ReadonlyArray<Attribute<M>>;
-}>;
+/** The button's classes, for a link or another element that should look like one. */
+export const buttonClass = (style: ButtonStyle = {}) =>
+  cn(buttonBase, buttonVariants[style.variant ?? "default"], buttonSizes[style.size ?? "default"]);
 
-export type ButtonLabel = Html | string | ReadonlyArray<Html | string>;
+export type ButtonOptions<M> = ButtonStyle &
+  Readonly<{
+    /** Disabled state, focus while disabled, and the native `type` (`"button"` by default). */
+    props?: ButtonProps;
+    /** The message a press sends. */
+    onPress?: M;
+  }>;
 
-/** Styled button built on the @foldkit/ui Button helper. */
-export const button = <M>(config: ButtonConfig<M>, label: ButtonLabel, h: HtmlBuilder<M>): Html =>
-  FoldkitButton.view<M>(
-    {
-      onClick: config.onClick,
-      isDisabled: config.isDisabled,
-      type: config.type,
-      isAutofocus: config.isAutofocus,
-      toView: (attributes) =>
-        h.button(
-          [
-            ...attributes.button,
-            h.Class(buttonClass(config)),
-            h.DataAttribute("slot", "button"),
-            ...(config.attributes ?? []),
-          ],
-          Array.isArray(label) ? label : [label],
-        ),
-    },
-    h,
-  );
+/**
+ * Styled button on `effect/ui/kit`'s Button. Chain the label and any extra
+ * classes or attributes on the result: `Button(h, { onPress }).children("Save")`.
+ */
+export const Button = <M>(h: Html.H<M>, options: ButtonOptions<M> = {}) =>
+  KitButton(h, {
+    ...(options.props === undefined ? {} : { props: options.props }),
+    ...(options.onPress === undefined ? {} : { onPress: options.onPress }),
+  })
+    .attr("data-slot", "button")
+    .forward(mergeClass(buttonClass(options)));

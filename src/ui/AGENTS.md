@@ -1,190 +1,62 @@
-# Foldkit UI
+# Effect UI
 
 ## Project instructions
 
-These instructions cover `src/ui/` and everything under it. The UI uses Foldkit, an Elm-style framework built on Effect.
+These instructions cover `src/ui/` and everything under it. The UI uses [Effect UI](https://ui.effect.website) (`effect/ui`, `effect/ui/html`, `effect/ui/kit`), an Elm-style frontend framework whose apps are composed with Effect Layers. It ships inside `effect` from 4.2 and continues Foldkit 0.x.
 
-- Import Foldkit from the installed npm packages.
-- Runtime boot lives in `src/ui/entry.ts`; the definitions it boots live in their own modules (see Layout). Server code lives outside `src/ui/` (see the root `AGENTS.md`). Alchemy runs the Vite dev server under `alchemy dev` and the Vite build for the Website Worker on deploy. `mise run build` is a local check.
-- Foldkit's architecture lint rules apply to `src/ui/` only.
-- Check APIs against the installed package types and the upstream source at the `foldkit@<installed-version>` tag. Run `mise run foldkit:source` to get that tag as a local clone in `repos/foldkit/` (gitignored), and read it there when present. When these conventions or the online docs disagree with the installed APIs, the source and examples win.
+- Effect UI is part of the `effect` package, so it moves with `effect` and the `@effect/*` packages. The DevTools are the separate `@effect/ui-devtools` package, released with `effect` and pinned to the same version. See "Upgrading Effect UI" below.
+- **Read the `effect/ui` section of `node_modules/effect/AGENTS.md` before writing UI code.** It links the framework's guides for the installed version under `node_modules/effect/ai-docs/src/90_ui/`: basics and naming, composition, headless components, data, state, forms, browser APIs, routing, server rendering, testing, and the kit. Each guide links runnable examples. Each `effect/ui/kit` component documents its anatomy, data attributes, and keyboard behavior at the top of its source in `node_modules/effect/src/ui/kit/`.
+- Run `mise run effect-ui:source` to clone the Effect repository at the installed `effect` release tag into `repos/effect/` (gitignored). Effect UI's source is in `packages/effect/src/ui/` and the DevTools in `packages/ui/devtools/`. When these instructions or the online docs disagree with the installed APIs, the installed source wins.
+- Effect UI needs `strict` and `exactOptionalPropertyTypes` in `tsconfig.json`. Its APIs are marked `@stability unstable`; a language-service override in `tsconfig.json` allows `effect/ui` in `src/ui/` and in tests. `@effect/ui-devtools` is marked experimental and allowed through `allowedExperimentalApis`.
+- Runtime boot lives in `src/ui/entry.ts`; the definitions it boots live in their own modules. Server code lives outside `src/ui/` (see the root `AGENTS.md`). Alchemy runs the Vite dev server under `alchemy dev` and the Vite build for the Website Worker on deploy. `mise run build` is a local check.
 
 ## Layout
 
-The app follows [Foldkit's project organization](https://foldkit.dev/patterns/project-organization):
+The app follows [Effect UI's app organization](../../node_modules/effect/ai-docs/src/90_ui/02_composition/LLMS.md) ("Organizing an Effect UI app"):
 
-- `entry.ts` boots the runtime. `main.ts` holds the root `init`; `model.ts`, `message.ts`, and `command.ts` hold the root Model, Messages, and Commands. `constant.ts` holds DOM ids and limits shared by update and view. `route.ts` maps URLs to pages.
-- The root app owns cross-page state and routing. As it grows, split update and view by area under `update/` and `view/`, keeping the matcher and page shell apart from named transitions and views. Import each folder through an `index.ts` once something consumes it. A small app can keep all its pure definitions in `main.ts`.
-- `page/` holds page Submodels. Each owns its definitions and Commands plus a `story.test.ts` and `scene.test.ts`. Pages never import the root app; they talk to the parent through Messages and OutMessages.
-- `domain/` holds pure UI and business transformations with their Schema and operations. Reuse backend domain models where they fit.
-- Shared leaves know nothing about the root app: `api.ts` (HTTP helpers for Commands), `theme.ts` (Flags and saved theme), `lib/` (`cn`, icons, text and date formatting), and `components/` (shared components, with foldcn copies in `components/ui/`).
-- Root `story.test.ts` and `scene.test.ts` cover cross-page flows and parent composition. Put fixtures at the narrowest shared scope.
+- `entry.ts` mounts the root with `BrowserHost.mount` and provides only platform Layers: `AppClient` (the RPC client) and, in development, the DevTools overlay. It defines no components.
+- `App.ts` is the root component: its Schemas (`AppModel`, `AppMessage`), its `FetchGreeting` Command, `update`, and `view`. `AppNoDeps` is the component as defined; `App` provides its own domain Layers with `Component.provide`, and is what `entry.ts` mounts.
+- A Command lives in the file of the component that runs it. A `Command.Service` captures its services in `toLayer`, so components require the Command, never the service.
+- As the app grows: shared Schemas go in `domain/` (reuse `src/model.ts` where it fits), queries in `queries/`, components shared across pages in `components/`, and one file per route in `pages/`, in folders that mirror the URL. Keep `AppRoute` in `routes.ts`, apart from `App.ts`.
+- Shared leaves know nothing about the root app: `api.ts` (the typed RPC client), `lib/` (`cn`, `mergeClass`), and `components/ui/` (styled view functions).
 
 ## Testing conventions
 
-- Name each test for its trigger and observable result. Give parameterized cases distinct names, so a failure says which case broke.
-- Share repeated Story steps, such as a common setup or a Command resolution, through a story test helper module beside the tests that use it. Keep ordering-sensitive steps visible in each Story.
-- Put fixtures in `*.fixture.ts` files at the narrowest scope that shares them.
-- Prefer role, label, and text locators in Scenes. Use selectors for presentation structure or explicit attribute wiring.
-- Put units in numeric names: `debounceMillis`, `rowHeightPx`.
-- `src/ui/vitest-setup.ts` registers Foldkit's Scene matchers, so `expect(locator(html)).toHaveText(...)` works inside a Scene `tap` step. Tests run on Node without a DOM; see `docs/tooling.md` for the one Scene step that needs one.
+- Use `it.effect` from `@effect/vitest`. Name each file for the component and the kind of test: `App.story.test.ts` (a `Story` drives `update` and asserts on the Model and pending Commands), `App.scene.test.ts` (an `HtmlScene` drives the view through accessible locators), and `<name>.play.test.ts` (an `HtmlPlay` runs the real runtime on `TestHost`).
+- Every effect a step causes must be accounted for before the next step: resolve Commands with `resolve`, acknowledge events with `emitted`, and follow an ignored interaction with `expectIgnored()`. This is stricter than Foldkit's stories.
+- Test a component that renders a kit headless child, such as `Collapsible`, with a `Play` under `TestHost.layer()`: a consumer's Scene doesn't run the child's `update`. Mounts never run under `TestHost`.
+- Test a `Command.Service`'s body by providing its `layer` and running `Command.make(args).effect`, as `api.test.ts` does against the real API routes.
+- Name each test for its trigger and observable result. Prefer role, label, and text locators (`HtmlLocator.role`, `HtmlLocator.label`, `Locator.text`); use `Locator.attr` for presentation structure or explicit attribute wiring.
+- Tests run on Node without a DOM. A file that renders on the server with `ssr` needs `// @vitest-environment happy-dom` and an exact-pinned `happy-dom` dev dependency.
 
-## Styling and foldcn
+## Styling and components
 
-The UI uses Tailwind CSS v4 and [foldcn](https://foldcn.elianiva.com), a shadcn-style registry of copy-paste Foldkit components. Agent docs are at https://foldcn.elianiva.com/llms.txt, and every page has a Markdown version at `/docs/<name>.md`.
+The UI uses Tailwind CSS v4. `src/ui/components/ui/` holds styled view functions that the project owns: badge, bubble, button, empty, input, message, textarea, and Trace. They were ported from foldcn (shadcn's look) onto `effect/ui/kit`, so edit them freely. There is no registry to add from. To add one, start from the matching `effect/ui/kit` component, which owns behavior and ARIA, and style it with the shadcn classes.
 
-- Components live in `src/ui/components/ui/`: badge, bubble, button, empty, input, message, textarea, and a local port of shadcn's Trace. Trace uses controlled `@foldkit/ui` Disclosure helpers; its usage is in README.md. `cn` is in `src/ui/lib/utils.ts`. Import through the `@/` alias, which maps to `src/ui/` in `tsconfig.json` and `vite.config.ts`. The project owns these copies, so edit them freely.
-- Add a component with `mise run ui:add <name>`; `components.json` already registers the namespace. Review the diff afterwards, since the CLI may also touch `src/ui/styles.css` or `package.json`.
-- Never install the `@foldcn/foldcn` base item. Its dependency pins can conflict with the exact versions here. The theme mapping the components need is already in `src/ui/styles.css`.
-- Theme tokens live in `src/ui/styles.css`. Use semantic tokens like `bg-card` and `text-muted-foreground` instead of raw colors. For a saved theme, keep the system preference and an explicit `data-theme` in sync across Tailwind's dark variant, boot Flags, the persistence Command, and a same-origin pre-paint script.
+- A view function takes `h: Html.H<M>` and returns its builder, so callers chain children and attributes: `Button(h, { onPress }).children("Save")`. Sub-parts are CapitalCase properties: `Empty.Header(h)`, `Trace.Line(h, { status })`.
+- `.class(...)` replaces a builder's earlier class. Give a styled element its base classes with `.forward(mergeClass(base))` from `@/lib/utils`, so a caller's `.class("w-full")` merges with them through `cn` instead of replacing them.
+- `Input` and `Textarea` return the control's builder wrapped in its label and description, so chained attributes land on the control. `fieldDescriptionId(id)` names a description the caller renders itself.
+- `Trace.Collapsible` wraps the kit `Collapsible` component, so give each one a `key` when a parent renders several.
+- Import through the `@/` alias, which maps to `src/ui/` in `tsconfig.json`, `vite.config.ts`, and `vitest.config.ts`.
+- Theme tokens live in `src/ui/styles.css`. Use semantic tokens like `bg-card` and `text-muted-foreground` instead of raw colors. For a saved theme, keep the system preference and an explicit `data-theme` in sync across Tailwind's dark variant, the boot props, the persistence Command, and a same-origin pre-paint script.
 - Fonts are self-hosted with Fontsource and imported in `entry.ts`; Inter and IBM Plex Mono are installed. The CSP in `public/_headers` sets `font-src 'self'`, so load fonts and stylesheets from this origin.
 
-Upstream paths below are relative to the Foldkit repository at the installed release tag: `repos/foldkit/` after `mise run foldkit:source`, or `https://github.com/foldkit/foldkit/tree/foldkit@<version>`:
+## Code style
 
-- `examples/`: runnable examples of idiomatic patterns.
-- `packages/foldkit/src/`: framework source and API signatures.
-- `packages/typing-game/client/src/` and `packages/website/src/`: production apps showing Submodels and OutMessages.
-
-Foldkit's experimental Query (`import { Query } from "foldkit/experimental"`, then `Query.define`) is available for cached and keyed fetches. It keeps results, pending state, freshness, and stale-response protection in the Model. Check its API in `packages/foldkit/src/experimental/query/` and `examples/api-cache-query/` before using it, and don't build a second cache beside it.
-
-Online references: https://foldkit.dev/ai/overview.md and https://foldkit.dev/llms.txt.
-
-## After a Foldkit upgrade
-
-The conventions below come from the upstream `FOLDKIT.md`. Refresh them in the same change as any Foldkit upgrade:
-
-1. Read the installed version from `node_modules/foldkit/package.json`.
-2. Fetch `https://raw.githubusercontent.com/foldkit/foldkit/foldkit@<version>/packages/create-foldkit-app/templates/base/FOLDKIT.md`. For a canary version, use the commit named in its version instead of a release tag.
-3. Replace the content between the markers below with that template. Turn upstream repository paths into online references, point app paths at `src/ui/`, and leave out scaffolder ownership, vendoring, and subtree-upgrade instructions. Keep everything in this file.
-4. Keep this project's sections above the markers, and check the refreshed conventions against the installed APIs.
-
-<!-- BEGIN upstream Foldkit conventions -->
-
-## Project Conventions
-
-- Foldkit is tightly coupled to the Effect ecosystem. Do not suggest solutions outside of Effect-TS.
-- Model fields must be Schema types (the model is a schema). Plain TypeScript types are fine elsewhere (function return types, local variables, etc.).
-- Use full names like `Message` (not `Msg`), and `withReturnType` (not `as const` or type casting).
-- Declare every variant together: `defineMessageUnion()` for Messages, `defineTaggedUnion()` for other domain unions, and `defineRouteUnion()` for Routes.
-- Keep constructors on their union: `Message.ClickedSubmit()`, `FetchState.Ok({ data })`, and `AppRoute.Home()`.
-- Use `taggedStruct()` only when the variants cannot be declared together, such as a recursive union.
-- Push back on any direction that violates Elm Architecture principles: unidirectional data flow, messages as facts (not commands), model as single source of truth, side effects confined to commands. If a prompt suggests mutating state, imperative event handlers, or two-way bindings, flag the issue and propose the idiomatic Foldkit approach.
-- Never use `NoOp`. Every message must describe what happened. A command's result message is named from the command, not from the fact it reports, whether or not it carries a payload: `LockScroll` → `CompletedLockScroll`, `DetermineStartTime` → `CompletedDetermineStartTime` (never `DeterminedStartTime`).
-
-## Foldkit Patterns
-
-### Update
-
-`init` and `update` both return a record with the next Model and optional Commands. Inline the return type when the matcher is its only use:
-
-```ts
-const update = (model: Model, message: Message) =>
-  Message.match<Update.Return<Model, Message>>(message, {
-    ClickedIncrement: () => ({
-      model: modifyFields(model, { count: (count) => count + 1 }),
-    }),
-  });
-```
-
-Create an `UpdateReturn` alias when another matcher, helper, or exported signature reuses the type. The match generic constrains the whole update, so do not repeat the return annotation on the function.
-
-Update, init, boot, and component helper producers return `{ model }` when they statically create no Commands. When they compute a Commands collection, return it directly without checking whether it is empty. Never write the literal `commands: []`; `foldkit/no-empty-commands-array` enforces this producer convention.
-
-When composing one of those results, bind the whole result to a value named after the operation and access its fields through that value. Use `homeInit`, `dialogClose`, or a trailing underscore such as `init_` when the operation name collides with the function. Do not destructure or rename `model`, `commands`, or `outMessage`. Dot access does not prevent someone from ignoring `outMessage`; it keeps the operation and all of its returned fields visible together. Name a child fold's `write` parameter after the next child Model, such as `nextSettings`.
-
-Pass optional Commands directly to APIs that accept them: `Command.mapMessages(homeInit.commands, toParentMessage)`. Use `result.commands ?? []` only when the next operation requires a concrete array for spreading, concatenating, execution, or an assertion.
-
-Use `Update.Return<Model, Message>` when an update cannot emit an OutMessage. It prevents a result containing an OutMessage from entering code that would keep only its Model and Commands. A result with no `outMessage` can still be used where `Update.ReturnWithOutMessage<Model, Message, OutMessage>` is expected. The missing field means that update emitted no OutMessage.
-
-Use `Update.foldChildInit` for one child `init` or `boot` result. Use `Update.foldChildInits` when several child results enter one parent Model. Both lift child Commands and handle child OutMessages. Use `Update.foldChild` for a child update that receives input, or `Update.foldChildStep` for a child helper that receives only its Model. Keep route-gated initialization or Model-only child construction separate when there is no shared set of child results to fold.
-
-Use `Update.combine` when a later Step should receive the Model produced by an earlier Step. It takes two or more Steps. Do not wrap one Step in `Update.combine`; call that operation directly. Name an inline Step parameter `stepModel`; it contains the Model produced by the preceding Step.
-
-When the OutMessage is already known while constructing a new result, include it directly: `{ model, commands, outMessage }`. Use `Update.withOutMessage` when attaching an OutMessage to an existing plain return or when the value has the type `OutMessage | undefined`. Pipe an existing return into the helper: `pipe(dialogClose, Update.withOutMessage(outMessage))`. When constructing the plain return in the same expression, pass it first: `Update.withOutMessage({ model, commands }, outMessage)`.
-
-Add `toParentOutMessage` only when at least one child OutMessage should continue to the current Submodel's parent. For partial forwarding, match every child variant and return `undefined` for the variants that stop here. Omit `toParentOutMessage` when every variant stops here. `foldOutMessage` still handles each variant locally, including variants that continue upward. Never write `toParentOutMessage: () => undefined`.
-
-When a `foldChildInits` entry can derive or forward an OutMessage, add `resolveOutMessage` to construct one parent OutMessage from the named OutMessages after every local fold completes. Combine their information when both results matter; choosing one discards the other. The callback also receives the final Model. If that Model alone contains everything needed, use local folds and attach a parent OutMessage afterward with `Update.withOutMessage`.
-
-Use `modifyFields()` from `foldkit/struct` for immutable model updates. Never spread or `Object.assign`.
-
-### View
-
-Every view receives `h`, the typed Html builder, as its last parameter (`view: (model, h) => ...`; `Submodel.defineView` passes the child's own). Never construct a builder; reach for `h.div`, `h.OnClick`, etc. off the parameter, and give extracted view helpers an `h: HtmlBuilder<Message>` last parameter that callers thread through. Only where no builder is in scope, typically module scope, use `inertHtml` from `foldkit/html`, aliased `ih` so the two builders stay distinguishable. Use `h.empty` (not `null`) for conditional rendering, the union's own exhaustive `match` (`EditorMode.match(model.mode, {...})`) for discriminated unions, and `Array.match` for lists that may be empty.
-
-Keys are for mapped list items only: key each row by a stable Model identifier (`h.keyed('li')(item.id, [], [...])`), never by array position, and never derive a key from displayed data. Never key branches; the build gives each view function's output its own identity, so branch switches replace DOM automatically. When switching an inline same-tag ternary must reset DOM state, extract each arm into its own named view function.
-
-Omit the children argument when an element has none: `h.div([h.Class('divider')])`, never `h.div([h.Class('divider')], [])`. The same holds for `keyed`: `h.keyed('li')(key, [attrs])`, never `h.keyed('li')(key, [attrs], [])`. Attributes stay required on element builders, so `h.div([])` is an element with neither. Sibling elements that end up at different arities are expected and fine; void elements like `h.img` have always read that way.
-
-### Commands
-
-Define a Command with `Command.define(name, { args, messages, execute })`; omit `args` when the Command takes none. Assign definitions to PascalCase constants. Never inline in pipe chains. Name the effect `execute` performs, not the later Model transition caused when update handles its result: a timer that only waits before update starts a dismissal is `WaitBeforeDismissal`, not `DismissAfter`. Commands catch all errors via `Effect.catch(() => Effect.succeed(Message.FailedX(...)))` so side effects never crash the app. Definitions live colocated with the update function that returns them.
-
-Command args contain values already present in the Model or Message. Calling `Date.now()`, `crypto.randomUUID()`, or another source of time or randomness while preparing a Command happens before the Command executes, whether the call appears directly in the args object or its result is assigned to a local variable first. Obtain those values in `execute` and return them in the result Message.
-
-For the with-args shape, see `examples/weather/src/main.ts` or `examples/kanban/src/command.ts`. For an argless DOM-side-effect Command, the argless form in `examples/kanban/src/command.ts` (`FocusAddCardInput`) is the canonical reference.
-
-For DOM operations (focus, scroll, modals, scroll lock), Foldkit ships a `Dom` module. For time, randomness, UUIDs, and delays, use Effect's APIs directly (`Clock`, `Random`, `SecureRandom.SecureRandom`, `Effect.sleep`). Import `SecureRandom` from `effect/crypto` and provide `BrowserCrypto.layerSecureRandom` when using its service in the browser. Don't reach for raw `document.querySelector`, `setTimeout`, `Date.now()`, or `Math.random()`.
-
-### File Organization
-
-Keep the runtime boot separate from the pure definitions. `src/ui/entry.ts` calls `Runtime.makeApplication`, then `Runtime.run` for a client-rendered app or `Runtime.hydrate` for an SSR or SSG app. A client-rendered app references that entry from `index.html`. An SSR or SSG app names it in `ssr.clientEntry` in `vite.config.ts`, imports CSS from it, and exports `renderDocument` from `src/ui/entry.server.ts` to produce the complete document. Its source tree has no `index.html`.
-
-The definitions (Model, Messages, init, update, view, Commands) never call `Runtime.run` or `Runtime.hydrate`, so tests and server entries can import them without booting a browser runtime. Keep both calls out of `main.ts`.
-
-For a small app the definitions all fit in one `src/ui/main.ts`. Split a unit into its own file when it has _both_ a distinct reason to change _and_ a name you'd give it unprompted: the pure domain core into `timer.ts` or `domain.ts`, the view into `view.ts` (or a `components/` directory), a Command's owned resource into its own module. Split on that revealed seam, not on line count alone. A file that has grown large is _evidence_ a seam has formed, so treat its size as a prompt to re-check for one. Two splits are forced: extract Messages to `message.ts` when Commands need the constructors (this breaks the cycle between `command.ts` and `main.ts`), and colocate Commands with the update that returns them. Exemplars: counter and stopwatch are a single `main.ts`; kanban splits `domain` / `command` / `message` / `model`; typing-game splits views by page.
-
-Use uppercase section headers (`// MODEL`, `// MESSAGE`, `// INIT`, `// UPDATE`, `// COMMAND`, `// VIEW`) for wayfinding.
-
-### Testing
-
-Test update functions with `foldkit/test`. Since update is pure, tests run without a runtime, DOM, or side effects. Use `story` for update-level tests (send Messages, assert on Model and Commands) and `scene` for feature-level testing through the view with accessible locators.
-
-Import the steps as named imports from `foldkit/story` or `foldkit/scene`: `import { Command, given, message, model, story } from 'foldkit/story'`. A test file needs only one of the two modules. If a single file ever tests both, import the namespaces instead (`import { Scene, Story } from 'foldkit'`) so `Story.given` and `Scene.given` stay distinguishable.
-
-Name each test file for its test style, beside the code under test: `story.test.ts` for the Story tests (which drive `update`) and `scene.test.ts` for the Scene tests (which drive the rendered view). The name describes how the test works, not a source file, so it stays correct whether `update` and `view` live in `main.ts` or in their own files. A test file lives in the folder that holds the code it drives, so in a multi-page app most of them sit in a page folder rather than at the root. When one folder holds more than one test of a kind (sibling pages, component variants), prefix with the subject: `login.story.test.ts`.
-
-Scene runs at any level, since a page's own `update`/`view` pair drops into `scene` unmodified. Put a `scene.test.ts` in the page folder for behavior that page owns, which covers view states awkward to reach through the root Model, and keep a root-level `scene.test.ts` for flows that cross pages, which covers how the parent folds an OutMessage, a Command the parent lifts, a route change, and view inputs the parent computes. Study the `story.test.ts` and `scene.test.ts` files in `examples/`. `examples/auth` is the multi-page shape: a root `src/scene.test.ts` for the cross-page login flow alongside `src/page/loggedOut/page/login.scene.test.ts` and `login.story.test.ts` driving that page's own pair.
-
-## Code Style
-
-- Encode state in discriminated unions, not booleans or nullable fields. `Idle | Loading | Error | Ok`, not `isLoading: boolean`. Make impossible states unrepresentable.
-- Use `Option` for absence in the Model and domain values instead of `null` or `undefined`. Foldkit return records are the exception: omit `commands` and `outMessage` when absent. A partial `toParentOutMessage` mapper returns `undefined` for each child variant that stops at this Submodel. Prefix Option-typed values with `maybe*`. Match with `Option.match`; don't unwrap with `Option.map(...)` + `Option.getOrElse(...)` when you can just match.
-- Use Effect modules over native methods in `pipe` chains (`Array.map`, `String.startsWith`, `Array.findFirst`). Native methods are fine when calling directly on a named variable.
-- Never cast Schema values with `as Type`. Use the callable constructor: `Message.SucceededLogin({ sessionId })`, not `{ _tag: 'SucceededLogin', sessionId } as Message`.
-- Always `Array.isArrayEmpty` / `Array.isArrayNonEmpty` (not `.length === 0` / `.length > 0`). Use `Array.match` when handling both empty and non-empty cases.
-- Never use `for` loops or `let` for iteration. Reach for `Array.map`, `Array.filterMap`, `Array.makeBy`, `Array.reduce`.
-- Never use `T[]`. Always `Array<T>` or `ReadonlyArray<T>`.
-- Use `Message.match` for exhaustive Message matching. Use Effect `Match` for other tagged unions, partial matching, fallbacks, and one handler shared across multiple tags. Never use `switch`.
-- Always use braces for control flow: `if (foo) { return true }`.
+- Model fields, props, messages, and events are Schemas. Declare unions with `UiSchema.TaggedEnum`, construct values with its case constructors (`AppMessage.ClickedReset()`), and match them with its `match`.
+- Encode state in discriminated unions, not booleans or nullable fields: `GreetingRequest` is `Idle | InvalidName | Loading | Succeeded | Failed`.
+- Name messages as facts, never instructions, as the Effect UI guide's naming table describes. Never write a no-op message; a Command with nothing to report ends in `Component.noop`.
+- Never cast Schema values with `as`. Decode with Schema or use the constructors.
 - Don't add inline comments to explain code. Use better names instead. Reserve `// NOTE:` for behavior that would mislead a careful reader.
-
-## Message Layout
-
-Declare the whole Message union with `defineMessageUnion()`, then put `type Message = typeof Message.Type` on the next line:
-
-```ts
-const Message = defineMessageUnion({
-  ClickedSubmit: {},
-  UpdatedEmail: { value: Schema.String },
-});
-type Message = typeof Message.Type;
-```
-
-Keep the `defineMessageUnion()` declaration and `type Message` alias adjacent. Construct values through the namespace (`Message.ClickedSubmit()`) and handle the union with `Message.match`. Never destructure constructors from `Message` or `OutMessage`; the owning namespace stays visible at every call site.
-
-Keep each case's payload object on one line when it fits. Let Oxfmt wrap payloads that need more space, so the declaration remains easy to scan as one variant per line.
-
-Messages are verb-first past-tense. Common prefixes: `Clicked*`, `Updated*` (input changes and external state updates), `Submitted*`, `Pressed*`, `Selected*`, `Succeeded*` / `Failed*` (paired async results), `Completed*` (every other Command result), `Got*` (child OutMessage in the Submodel pattern).
 
 ## Debugging
 
-This project ships with `@foldkit/devtools-mcp` pre-wired. When the dev server is running and the app is open in a browser, `foldkit_*` MCP tools let you inspect Model, Message history, and time-travel. Reach for them before adding `console.log` whenever the question is about state or Message flow.
+`@effect/ui-devtools` is wired in for development. `entry.ts` mounts its overlay when `import.meta.env.DEV` is true; it shows the message log, each instance's Model, and time travel, and production builds leave it out. Under `vite dev` (and so `mise run dev`), `DevToolsVite.plugin()` in `vite.config.ts` starts a local MCP server at `http://127.0.0.1:4774/mcp`, which `.mcp.json` registers as `effect-ui`. Its tools list sessions and instances, read Models, entries and causal chains, and paint the page at an entry. Reach for them before adding `console.log` when the question is about state or message flow.
 
-Treat those tools as privileged access to the application. They can return Models, Message payloads, and Command and Mount arguments to the agent. Keep credentials and private data out of browser state. Use Effect `Redacted` for sensitive values the browser must temporarily hold, and set `devToolsMcpPort: false` in the Foldkit Vite plugin options when an agent should not inspect the running application.
+Treat those tools as privileged access to the application. They return Models, message payloads, and Command arguments, and the server has no token, so any local user can connect. Keep credentials and private data out of browser state, and use `Schema.Redacted` for sensitive values the browser must hold. `dispatch` is off; leave it off unless a task needs an agent to send messages.
 
-## Going Deeper
+## Upgrading Effect UI
 
-For Submodels and OutMessage, Subscriptions, Mount / ManagedResource / CustomElement, field validation, routing, accessibility, and the full convention set, read upstream Foldkit code at the installed release tag. The `examples/` directory and the production apps (`packages/typing-game/`, `packages/website/`) are the highest-fidelity references for any specific pattern. The `foldkit-skills` plugin's `generate-program` and `audit-program` skills carry written snapshot guides if you want a structured walkthrough.
-
-<!-- END upstream Foldkit conventions -->
+1. Effect UI ships in `effect`. Move `effect`, every `@effect/*` package (including `@effect/ui-devtools`), and the `overrides` to the same release together.
+2. `bun install`, `bun run prepare`, and `mise run effect-ui:source`.
+3. Read the release notes and the diff of the `effect/ui` guides in `node_modules/effect/ai-docs/src/90_ui/` against the previous release, update this file where it disagrees, and run `mise run check`, `mise run build`, and `mise run test:e2e`.

@@ -28,16 +28,15 @@ src/
       <domain>-object.ts           Durable Object host
       identity.ts                  verified request identity extraction
   ui/
-    AGENTS.md                      Foldkit conventions and upgrade steps
-    entry.ts                       Runtime.makeApplication / Runtime.run
-    main.ts                        root init, plus all definitions in a small app
-    model.ts / message.ts          root Schema state and Messages
-    command.ts / route.ts          root effects and URL mapping
-    update/ / view/                split by area as the root grows
-    page/<page>/                   page Submodels and their tests
-    domain/                        pure UI/domain transformations
-    api.ts / theme.ts              typed RPC client service and theme Flags
-    lib/ / components/             shared leaves; foldcn copies in components/ui/
+    AGENTS.md                      Effect UI conventions and upgrade steps
+    entry.ts                       BrowserHost.mount, platform Layers only
+    App.ts                         root component and the Commands it runs
+    routes.ts                      AppRoute, apart from App.ts
+    pages/                         one component per route, folders mirror the URL
+    domain/ / queries/             UI Schemas and pure functions; Query services
+    components/                    components shared across pages
+    api.ts / theme.ts              typed RPC client service and saved theme
+    lib/ / components/ui/          shared leaves; styled view functions on effect/ui/kit
     styles.css                     Tailwind v4 and theme tokens
 public/                            static assets and _headers
 migrations/                        append-only D1 migrations
@@ -52,12 +51,12 @@ Cloudflare host ──→ HTTP/application ──→ domain models + capability 
        │                                      ▲
        └── selects adapters/layers ────────────┘
 
-UI entry ──→ root ──→ page Submodels ──→ shared UI/domain leaves
+UI entry ──→ root ──→ pages ──→ shared components, queries, domain
 ```
 
 HTTP code knows nothing about Cloudflare binding names or headers. The UI imports backend code only through the RPC contract and the models it uses; `boundary.test.ts` checks that too. Platform hosts provide the services it uses. Backend code imports from the owning domain directly. Add a barrel file when something consumes it, such as the frontend importing domain models.
 
-Pages never import the root app; they talk to the parent through Messages and OutMessages. A small app can keep its pure definitions in `main.ts` and split `model`, `message`, and `command` out as they grow. Runtime boot always stays in `entry.ts` so tests can import definitions without starting the app.
+Pages never import the root app; a parent passes them props and maps their `events` to its own Messages. A small app can keep its root component in `App.ts` and split pages, queries, and shared components out as they grow. A component provides its own domain Layers with `Component.provide`; the mount always stays in `entry.ts`, which provides only platform Layers, so tests can import components without starting the app.
 
 Name domains after the product and document their invariants in `AGENTS.md`.
 

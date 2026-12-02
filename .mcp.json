@@ -1,8 +1,5 @@
 {
   "mcpServers": {
-    "foldkit-devtools": {
-      "command": "bun",
-      "args": ["run", "./node_modules/@foldkit/devtools-mcp/dist/server.js"]
-    }
+    "effect-ui": { "type": "http", "url": "http://127.0.0.1:4774/mcp" }
   }
 }

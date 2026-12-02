@@ -1,8 +1,8 @@
-# Effect / Cloudflare / Foldkit
+# Effect / Cloudflare / Effect UI
 
 A runnable starter. Read `README.md` and `docs/`, replace the sample service and UI, and add the product's own layout, API, and invariants.
 
-`src/model.ts` and `src/service.ts` hold the sample Schema and service. `src/rpc.ts` holds the typed RPC contract shared with the UI. `src/api.ts` defines the health route and serves the RPC group at `POST /api/rpc` behind request bounds. `src/platform/cloudflare/{stack,api,edge}.ts` declare resources, host the API, and forward Website requests. `src/ui/entry.ts` boots the counter and RPC sample defined in `src/ui/main.ts`, providing the RPC client from `src/ui/api.ts`. D1, Durable Objects, and AI can be added when the product needs them.
+`src/model.ts` and `src/service.ts` hold the sample Schema and service. `src/rpc.ts` holds the typed RPC contract shared with the UI. `src/api.ts` defines the health route and serves the RPC group at `POST /api/rpc` behind request bounds. `src/platform/cloudflare/{stack,api,edge}.ts` declare resources, host the API, and forward Website requests. `src/ui/entry.ts` mounts the counter and RPC sample defined in `src/ui/App.ts`, providing the RPC client from `src/ui/api.ts`. D1, Durable Objects, and AI can be added when the product needs them.
 
 ## Ownership and scope
 
@@ -51,12 +51,12 @@ mise run check
 - Tests use Vitest with imports from `@effect/vitest` next to the code they cover. Use `it.effect` for Effect tests with automatic scoping and test services, `it.live` when real time is required, and plain `it` for synchronous or Promise tests.
 - Use memory services for application tests. Native Worker, Durable Object, D1, identity, and AI behavior needs local end-to-end checks with `mise run dev` and the URL it prints.
 - Test both sides of boundaries, plus failure, retry, and concurrency cases that would catch a plausible bug. Memory tests don't prove native transactional guarantees.
-- UI tests use Foldkit Story and Scene. Render and look at affected visual states before calling visual changes done; DOM and accessibility checks are enough for interaction-only changes.
+- UI tests use Effect UI Story, Scene, and Play. Render and look at affected visual states before calling visual changes done; DOM and accessibility checks are enough for interaction-only changes.
 - For template maintenance, also check the frozen install, doc links, config parsing, native API smoke tests, and publication status. A passing UI build is not a deployment.
 
 ## Dependencies and operational safety
 
-- Keep Foldkit, `@foldkit/*`, Vite, and `@effect/platform-*` exactly pinned. Upgrade compatible versions together and refresh the UI conventions from the installed Foldkit tag.
+- Keep Effect, `@effect/*`, and Vite exactly pinned. Effect UI ships inside `effect` (`effect/ui`, `effect/ui/html`, `effect/ui/kit`), and `@effect/ui-devtools` is released with it. Upgrade compatible versions together and follow "Upgrading Effect UI" in `src/ui/AGENTS.md`.
 - Patch dependencies only with `mise run patch` and `mise run patch:commit`, and document the symptom, cause, fix, and removal criteria in `patches/README.md`. Recheck patches on every upgrade.
 - Never commit secrets, tokens, `.env` files, `.alchemy/`, `.wrangler/`, `node_modules/`, or build output. `private: true` blocks npm publishing; GitHub visibility is set separately.
 - When the user shares a local URL, start with read-only API calls. Mutating requests, AI prompts, job starts, and migrations can change data or cost money.

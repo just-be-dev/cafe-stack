@@ -1,17 +1,8 @@
-import type { Attribute, Html, HtmlBuilder } from "foldkit/html";
+import type { Html } from "effect/ui/html";
 
-import { cn } from "@/lib/utils";
-
-type Child = Html | string;
+import { mergeClass } from "@/lib/utils";
 
 export type MessageAlign = "start" | "end";
-
-export type MessagePartConfig<M> = Readonly<{
-  className?: string;
-  attributes?: ReadonlyArray<Attribute<M>>;
-}>;
-
-export type MessageConfig<M> = MessagePartConfig<M> & Readonly<{ align?: MessageAlign }>;
 
 export const messageGroupClass = "gap-2 flex min-w-0 flex-col";
 
@@ -30,96 +21,26 @@ export const messageHeaderClass =
 export const messageFooterClass =
   "text-xs font-medium text-muted-foreground px-3 group-has-data-[variant=ghost]/message:px-0 flex max-w-full min-w-0 items-center group-data-[align=end]/message:justify-end";
 
-const messageGroup = <M>(
-  config: MessagePartConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [
-      h.Class(cn(messageGroupClass, config.className)),
-      h.DataAttribute("slot", "message-group"),
-      ...(config.attributes ?? []),
-    ],
-    children,
-  );
+const part = <M>(h: Html.H<M>, slot: string, base: string) =>
+  h.div.attr("data-slot", slot).forward(mergeClass(base));
 
-const messageContainer = <M>(
-  config: MessageConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [
-      h.Class(cn(messageClass, config.className)),
-      h.DataAttribute("slot", "message"),
-      h.DataAttribute("align", config.align ?? "start"),
-      ...(config.attributes ?? []),
-    ],
-    children,
-  );
+const MessageRoot = <M>(h: Html.H<M>, options: Readonly<{ align?: MessageAlign }> = {}) =>
+  h.div
+    .attrs({ "data-slot": "message", "data-align": options.align ?? "start" })
+    .forward(mergeClass(messageClass));
 
-const messageAvatar = <M>(
-  config: MessagePartConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [
-      h.Class(cn(messageAvatarClass, config.className)),
-      h.DataAttribute("slot", "message-avatar"),
-      ...(config.attributes ?? []),
-    ],
-    children,
-  );
+const Group = <M>(h: Html.H<M>) => part(h, "message-group", messageGroupClass);
 
-const messageContent = <M>(
-  config: MessagePartConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [
-      h.Class(cn(messageContentClass, config.className)),
-      h.DataAttribute("slot", "message-content"),
-      ...(config.attributes ?? []),
-    ],
-    children,
-  );
+const Avatar = <M>(h: Html.H<M>) => part(h, "message-avatar", messageAvatarClass);
 
-const messageHeader = <M>(
-  config: MessagePartConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [
-      h.Class(cn(messageHeaderClass, config.className)),
-      h.DataAttribute("slot", "message-header"),
-      ...(config.attributes ?? []),
-    ],
-    children,
-  );
+const Content = <M>(h: Html.H<M>) => part(h, "message-content", messageContentClass);
 
-const messageFooter = <M>(
-  config: MessagePartConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [
-      h.Class(cn(messageFooterClass, config.className)),
-      h.DataAttribute("slot", "message-footer"),
-      ...(config.attributes ?? []),
-    ],
-    children,
-  );
+const Header = <M>(h: Html.H<M>) => part(h, "message-header", messageHeaderClass);
 
-/** Chat message layout, composed with Bubble and Avatar for its content. */
-export const Message = Object.assign(messageContainer, {
-  group: messageGroup,
-  avatar: messageAvatar,
-  content: messageContent,
-  header: messageHeader,
-  footer: messageFooter,
-});
+const Footer = <M>(h: Html.H<M>) => part(h, "message-footer", messageFooterClass);
+
+/** Chat message layout with `Message.Group`, `Message.Avatar`,
+ *  `Message.Content`, `Message.Header` and `Message.Footer` parts, composed
+ *  with Bubble for its content. Each part returns its builder: chain
+ *  `.children(...)` and any attributes. */
+export const Message = Object.assign(MessageRoot, { Group, Avatar, Content, Header, Footer });

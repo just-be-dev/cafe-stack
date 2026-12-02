@@ -56,12 +56,16 @@ export const DeployConfig = Config.all({
 // read once, when the stack module loads.
 const { stackName, basePath, prodRoute } = Effect.runSync(DeployConfig);
 
-export const App = Cloudflare.Website.Foldkit("App", {
+export const App = Cloudflare.Website.Vite("App", {
   main: "src/platform/cloudflare/edge.ts",
   env: { API: Api, BASE_PATH: basePath },
   // Static assets are matched against the full path, so API calls are
-  // `<base>api/*` (`/api/*` unless deployed under a project path).
-  assets: { runWorkerFirst: [`${basePath}api/*`] },
+  // `<base>api/*` (`/api/*` unless deployed under a project path). Any other
+  // unmatched path serves `index.html`, so client-side routes load the UI.
+  assets: {
+    runWorkerFirst: [`${basePath}api/*`],
+    notFoundHandling: "single-page-application",
+  },
   ...Option.match(prodRoute, {
     onNone: () => ({}),
     onSome: ({ domain, routes }) => ({ domain, routes }),

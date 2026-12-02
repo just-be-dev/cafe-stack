@@ -1,6 +1,5 @@
 import { defineConfig } from "oxlint";
 import effect from "@mpsuesser/oxlint-plugin-effect";
-import foldkit from "@foldkit/oxlint-plugin";
 
 // Mirrors src/platform/boundary.test.ts, which stays the authoritative check: it also resolves
 // paths exactly and scans for Cloudflare globals. Keep the two in sync.
@@ -22,7 +21,7 @@ const platformPaths = {
 
 export default defineConfig({
   plugins: ["typescript"],
-  jsPlugins: [...effect.configs.recommended.jsPlugins, ...foldkit.configs.recommended.jsPlugins],
+  jsPlugins: [...effect.configs.recommended.jsPlugins],
   rules: {
     "effect/avoid-non-null-assertion": "error",
     "effect/no-chained-type-assertions": "error",
@@ -50,7 +49,6 @@ export default defineConfig({
     {
       files: ["src/ui/**/*.ts"],
       rules: {
-        ...foldkit.configs.recommended.rules,
         "no-restricted-imports": [
           "error",
           {
@@ -88,6 +86,5 @@ export default defineConfig({
         ],
       },
     },
-    ...foldkit.configs.recommended.overrides,
   ],
 });

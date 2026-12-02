@@ -1,8 +1,6 @@
-import type { Html, HtmlBuilder } from "foldkit/html";
+import type { Html } from "effect/ui/html";
 
-type Child = Html | string;
-
-import { cn } from "@/lib/utils";
+import { cn, mergeClass } from "@/lib/utils";
 
 /** Badge variant keys — keep in sync with `badgeVariants`. */
 export const badgeVariantKeys = [
@@ -29,21 +27,12 @@ export type BadgeVariant = (typeof badgeVariantKeys)[number];
 export const badgeClass =
   "h-5 gap-1 rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium transition-all has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden whitespace-nowrap focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none";
 
-type StyleConfig = Readonly<{ className?: string; variant?: BadgeVariant }>;
+export type BadgeOptions = Readonly<{ variant?: BadgeVariant }>;
 
-/** Styled badge built as a themed `<span>` (mirrors the shadcn v4 `badge.tsx`
- *  default element). For a link badge, render an `<a>` child and apply
- *  `badgeClass` via `cn` — foldcn has no Radix `Slot`. */
-export const badge = <M>(
-  config: StyleConfig,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.span(
-    [
-      h.Class(cn(badgeClass, badgeVariants[config.variant ?? "default"], config.className)),
-      h.DataAttribute("slot", "badge"),
-      h.DataAttribute("variant", config.variant ?? "default"),
-    ],
-    children,
-  );
+/** Styled badge as a themed `<span>` (mirrors the shadcn v4 `badge.tsx`).
+ *  Chain the content: `Badge(h, { variant: "outline" }).children("New")`.
+ *  For a link badge, give an `h.a` `badgeClass` and the variant's classes. */
+export const Badge = <M>(h: Html.H<M>, options: BadgeOptions = {}) =>
+  h.span
+    .attrs({ "data-slot": "badge", "data-variant": options.variant ?? "default" })
+    .forward(mergeClass(cn(badgeClass, badgeVariants[options.variant ?? "default"])));

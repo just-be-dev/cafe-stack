@@ -1,8 +1,7 @@
-import type { Attribute, Html, HtmlBuilder } from "foldkit/html";
+import type { Html } from "effect/ui/html";
+import { Button as KitButton } from "effect/ui/kit";
 
-type Child = Html | string;
-
-import { cn } from "@/lib/utils";
+import { cn, mergeClass } from "@/lib/utils";
 
 /** Bubble variant keys. Sync with `bubbleVariants` is compiler-enforced:
  *  `bubbleVariants` is `Record<BubbleVariant, string>` (missing key = error)
@@ -61,105 +60,63 @@ export const bubbleReactionsAlignClasses: Record<BubbleAlign, string> = {
   end: "right-3",
 };
 
-type BubbleConfig = Readonly<{
-  className?: string;
-  variant?: BubbleVariant;
-  align?: BubbleAlign;
-}>;
+const BubbleRoot = <M>(
+  h: Html.H<M>,
+  options: Readonly<{ variant?: BubbleVariant; align?: BubbleAlign }> = {},
+) =>
+  h.div
+    .attrs({
+      "data-slot": "bubble",
+      "data-variant": options.variant ?? "default",
+      "data-align": options.align ?? "start",
+    })
+    .forward(mergeClass(cn(bubbleClass, bubbleVariants[options.variant ?? "default"])));
 
-const bubbleGroup = <M>(
-  config: Readonly<{ className?: string }>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [h.Class(cn(bubbleGroupClass, config.className)), h.DataAttribute("slot", "bubble-group")],
-    children,
-  );
+const Group = <M>(h: Html.H<M>) =>
+  h.div.attr("data-slot", "bubble-group").forward(mergeClass(bubbleGroupClass));
 
-const bubbleContainer = <M>(
-  config: BubbleConfig,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [
-      h.Class(cn(bubbleClass, bubbleVariants[config.variant ?? "default"], config.className)),
-      h.DataAttribute("slot", "bubble"),
-      h.DataAttribute("variant", config.variant ?? "default"),
-      h.DataAttribute("align", config.align ?? "start"),
-    ],
-    children,
-  );
+/** The bubble's text, as a `<div>`. */
+const Content = <M>(h: Html.H<M>) =>
+  h.div.attr("data-slot", "bubble-content").forward(mergeClass(bubbleContentClass));
 
-export type BubbleContentConfig<M> = Readonly<{
-  className?: string;
-  /** Element to render as — foldcn's stand-in for upstream's `useRender`
-   *  `render` prop. Button/anchor bubbles keep the same content classes,
-   *  including the variant hover state keyed on the content element itself. */
-  as?: "div" | "button" | "a";
-  /** Click message when rendered `as: 'button'`. */
-  onClick?: M;
-  /** Extra attributes merged onto the content element (href, labels, …). */
-  attributes?: ReadonlyArray<Attribute<M>>;
-}>;
+/** Pressable bubble content: a `<button>` that sends `onPress`. Keeps the
+ *  content classes and the variant's hover state. */
+const ContentButton = <M>(h: Html.H<M>, options: Readonly<{ onPress?: M }> = {}) =>
+  KitButton(h, options.onPress === undefined ? {} : { onPress: options.onPress })
+    .attr("data-slot", "bubble-content")
+    .forward(mergeClass(bubbleContentClass));
 
-const bubbleContent = <M>(
-  config: BubbleContentConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html => {
-  const attributes: ReadonlyArray<Attribute<M>> = [
-    h.Class(cn(bubbleContentClass, config.className)),
-    h.DataAttribute("slot", "bubble-content"),
-    ...(config.attributes ?? []),
-  ];
-  if (config.as === "button")
-    return h.button(
-      [...attributes, ...(config.onClick ? [h.OnClick(config.onClick)] : [])],
-      children,
-    );
-  if (config.as === "a") return h.a(attributes, children);
-  return h.div(attributes, children);
-};
+/** Bubble content as a link: chain `.attr("href", ...)`. */
+const ContentLink = <M>(h: Html.H<M>) =>
+  h.a.attr("data-slot", "bubble-content").forward(mergeClass(bubbleContentClass));
 
-export type BubbleReactionsConfig<M> = Readonly<{
-  side?: BubbleReactionsSide;
-  align?: BubbleAlign;
-  className?: string;
-  /** Extra attributes merged onto the reactions element (role, labels, …). */
-  attributes?: ReadonlyArray<Attribute<M>>;
-}>;
-
-const bubbleReactions = <M>(
-  config: BubbleReactionsConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html => {
-  const side = config.side ?? "bottom";
-  const align = config.align ?? "end";
-  return h.div(
-    [
-      h.Class(
+const Reactions = <M>(
+  h: Html.H<M>,
+  options: Readonly<{ side?: BubbleReactionsSide; align?: BubbleAlign }> = {},
+) => {
+  const side = options.side ?? "bottom";
+  const align = options.align ?? "end";
+  return h.div
+    .attrs({ "data-slot": "bubble-reactions", "data-align": align, "data-side": side })
+    .forward(
+      mergeClass(
         cn(
           bubbleReactionsClass,
           bubbleReactionsSideClasses[side],
           bubbleReactionsAlignClasses[align],
-          config.className,
         ),
       ),
-      h.DataAttribute("slot", "bubble-reactions"),
-      h.DataAttribute("align", align),
-      h.DataAttribute("side", side),
-    ],
-    children,
-  );
+    );
 };
 
-/** Styled chat bubble — `Bubble.group`, `Bubble.content` and
- *  `Bubble.reactions` sub-builders. Mirrors the shadcn v4 `bubble.tsx`. */
-export const Bubble = Object.assign(bubbleContainer, {
-  group: bubbleGroup,
-  content: bubbleContent,
-  reactions: bubbleReactions,
+/** Styled chat bubble with `Bubble.Group`, `Bubble.Content`,
+ *  `Bubble.ContentButton`, `Bubble.ContentLink` and `Bubble.Reactions` parts.
+ *  Mirrors the shadcn v4 `bubble.tsx`. Each part returns its builder: chain
+ *  `.children(...)` and any attributes. */
+export const Bubble = Object.assign(BubbleRoot, {
+  Group,
+  Content,
+  ContentButton,
+  ContentLink,
+  Reactions,
 });

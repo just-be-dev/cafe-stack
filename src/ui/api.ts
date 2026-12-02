@@ -1,9 +1,9 @@
 import * as Context from "effect/Context";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as RpcClient from "effect/rpc/RpcClient";
 import type * as RpcClientError from "effect/rpc/RpcClientError";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
-import { Http } from "foldkit";
 import { AppRpcs, RPC_PATH } from "../rpc.ts";
 
 /** The typed client for the API's RPC procedures. */
@@ -15,7 +15,7 @@ export class AppClient extends Context.Service<
   static readonly layerAt = (url: string) =>
     Layer.effect(AppClient, RpcClient.make(AppRpcs)).pipe(
       Layer.provide(RpcClient.layerProtocolHttp({ url })),
-      Layer.provide([Http.layer, RpcSerialization.layerJson]),
+      Layer.provide([FetchHttpClient.layer, RpcSerialization.layerJson]),
     );
 
   /** Posts to the API under the Website's base path, e.g. `/app/api/rpc`. */

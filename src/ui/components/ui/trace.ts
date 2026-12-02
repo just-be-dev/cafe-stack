@@ -1,18 +1,10 @@
-import { Disclosure } from "@foldkit/ui";
-import type { Attribute, Html, HtmlBuilder } from "foldkit/html";
+import type { Component, View } from "effect/ui";
+import type { Html } from "effect/ui/html";
+import { Collapsible as KitCollapsible } from "effect/ui/kit";
 
-import { cn } from "@/lib/utils";
-
-type Child = Html | string;
+import { cn, mergeClass } from "@/lib/utils";
 
 export type TraceStatus = "running" | "error" | "pending";
-
-export type TracePartConfig<M> = Readonly<{
-  className?: string;
-  attributes?: ReadonlyArray<Attribute<M>>;
-}>;
-
-export type TraceLineConfig<M> = TracePartConfig<M> & Readonly<{ status?: TraceStatus }>;
 
 export const traceClass =
   "flex w-full min-w-0 flex-col gap-2 *:has-[>[data-slot=trace-line]]:flex *:has-[>[data-slot=trace-line]]:w-fit *:has-[>[data-slot=trace-line]]:max-w-full *:has-[>[data-slot=trace-line]]:min-w-0 *:has-[>[data-slot=trace-line]]:rounded-md *:has-[>[data-slot=trace-line]]:text-left *:has-[>[data-slot=trace-line]]:outline-none *:has-[>[data-slot=trace-line]]:focus-visible:ring-3 *:has-[>[data-slot=trace-line]]:focus-visible:ring-ring/50";
@@ -27,237 +19,154 @@ export const traceTitleClass = "min-w-0 truncate motion-reduce:trace-shimmer-non
 
 export const traceDescriptionClass = "shrink-0 text-muted-foreground/70 tabular-nums";
 
-export const traceCollapsibleClass =
-  "flex w-full min-w-0 flex-col [&>div]:motion-reduce:transition-none!";
+export const traceCollapsibleClass = "flex w-full min-w-0 flex-col";
 
 export const traceCollapsibleTriggerClass =
-  "group/trace-collapsible-trigger flex w-fit max-w-full min-w-0 cursor-pointer items-center gap-1 rounded-md text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 has-[[data-status=error]]:text-destructive aria-disabled:pointer-events-none aria-disabled:opacity-50";
+  "group/trace-collapsible-trigger flex w-fit max-w-full min-w-0 cursor-pointer items-center gap-1 rounded-md text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 has-[[data-status=error]]:text-destructive disabled:pointer-events-none disabled:opacity-50";
 
 export const traceCollapsibleContentClass = "min-w-0 overflow-hidden";
+
+/** Height transition driven by the kit Collapsible's panel size variable and
+ *  its `data-starting-style` / `data-ending-style` attributes. */
+export const traceCollapsibleAnimatedClass =
+  "h-(--collapsible-panel-height) transition-[height] duration-200 ease-out data-starting-style:h-0 data-ending-style:h-0 motion-reduce:transition-none";
 
 export const traceCollapsibleContentInnerClass =
   "mt-2 mb-1 ml-[calc(--spacing(2)-1px)] min-w-0 border-l border-border pr-1 pl-4 text-sm leading-relaxed wrap-break-word text-muted-foreground";
 
-const traceContainer = <M>(
-  config: TracePartConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [
-      h.Class(cn(traceClass, config.className)),
-      h.DataAttribute("slot", "trace"),
-      ...(config.attributes ?? []),
-    ],
-    children,
-  );
+const TraceRoot = <M>(h: Html.H<M>) =>
+  h.div.attr("data-slot", "trace").forward(mergeClass(traceClass));
 
-const traceLine = <M>(
-  config: TraceLineConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.span(
-    [
-      h.Class(cn(traceLineClass, config.className)),
-      h.DataAttribute("slot", "trace-line"),
-      ...(config.status === undefined ? [] : [h.DataAttribute("status", config.status)]),
-      ...(config.attributes ?? []),
-    ],
-    children,
-  );
+/** One step of the trace. Text, not a control: wrap it in an `h.a` or a
+ *  `Trace.CollapsibleTrigger` to make it one. */
+const Line = <M>(h: Html.H<M>, options: Readonly<{ status?: TraceStatus }> = {}) =>
+  h.span
+    .attrs({ "data-slot": "trace-line", "data-status": options.status })
+    .forward(mergeClass(traceLineClass));
 
-const traceIcon = <M>(
-  config: TracePartConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.span(
-    [
-      h.Class(cn(traceIconClass, config.className)),
-      h.DataAttribute("slot", "trace-icon"),
-      h.AriaHidden(true),
-      ...(config.attributes ?? []),
-    ],
-    children,
-  );
+const Icon = <M>(h: Html.H<M>) =>
+  h.span
+    .attrs({ "data-slot": "trace-icon", "aria-hidden": "true" })
+    .forward(mergeClass(traceIconClass));
 
-const traceTitle = <M>(
-  config: TracePartConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.span(
-    [
-      h.Class(cn(traceTitleClass, config.className)),
-      h.DataAttribute("slot", "trace-title"),
-      ...(config.attributes ?? []),
-    ],
-    children,
-  );
+const Title = <M>(h: Html.H<M>) =>
+  h.span.attr("data-slot", "trace-title").forward(mergeClass(traceTitleClass));
 
-const traceDescription = <M>(
-  config: TracePartConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.span(
-    [
-      h.Class(cn(traceDescriptionClass, config.className)),
-      h.DataAttribute("slot", "trace-description"),
-      ...(config.attributes ?? []),
-    ],
-    children,
-  );
+const Description = <M>(h: Html.H<M>) =>
+  h.span.attr("data-slot", "trace-description").forward(mergeClass(traceDescriptionClass));
 
-export type TraceCollapsibleTriggerConfig<M> = TracePartConfig<M> &
-  Readonly<{
-    disclosure: Pick<Disclosure.DisclosureAttributes<M>, "button">;
-  }>;
+const Chevron = <M>(h: Html.H<M>) =>
+  Icon(h)
+    .class(
+      "transition-transform motion-reduce:transition-none group-aria-expanded/trace-collapsible-trigger:rotate-90",
+    )
+    .children(
+      h.svg
+        .attrs({
+          viewBox: "0 0 24 24",
+          fill: "none",
+          stroke: "currentColor",
+          "stroke-width": "2",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round",
+        })
+        .children(h.path.attr("d", "m9 18 6-6-6-6")),
+    );
 
-const traceCollapsibleTrigger = <M>(
-  config: TraceCollapsibleTriggerConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.button(
-    [
-      ...config.disclosure.button,
-      h.Class(cn(traceCollapsibleTriggerClass, config.className)),
-      h.DataAttribute("slot", "trace-collapsible-trigger"),
-      ...(config.attributes ?? []),
-    ],
-    [
-      ...children,
-      traceIcon(
-        {
-          className:
-            "transition-transform motion-reduce:transition-none group-aria-expanded/trace-collapsible-trigger:rotate-90",
-        },
-        [
-          h.svg(
-            [
-              h.ViewBox("0 0 24 24"),
-              h.Fill("none"),
-              h.Stroke("currentColor"),
-              h.StrokeWidth("2"),
-              h.StrokeLinecap("round"),
-              h.StrokeLinejoin("round"),
-              h.Attribute("focusable", "false"),
-            ],
-            [h.path([h.D("m9 18 6-6-6-6")])],
-          ),
-        ],
-        h,
+/** The parts a kit `Collapsible` hands its `view` closure. */
+export type TraceCollapsibleParts = Component.Headless.Parts<typeof KitCollapsible>;
+
+/** The trigger of a custom collapsible layout: a styled button with the
+ *  chevron after the caller's children. */
+const CollapsibleTrigger = <M>(h: Html.H<M>, collapsible: TraceCollapsibleParts) =>
+  collapsible
+    .trigger(h.button.attr("data-slot", "trace-collapsible-trigger"))
+    .forward(mergeClass(traceCollapsibleTriggerClass))
+    .forward((trigger) => trigger.children(Chevron(h)));
+
+/** The panel of a custom collapsible layout, or `undefined` once it has
+ *  closed (unless the Collapsible keeps it mounted). Chain the content with
+ *  `?.children(...)`; it lands inside the indented inner element. */
+const CollapsibleContent = <M>(
+  h: Html.H<M>,
+  collapsible: TraceCollapsibleParts,
+  options: Readonly<{ animated?: boolean }> = {},
+) => {
+  const panel = collapsible.panel(
+    h.div
+      .attr("data-slot", "trace-collapsible-content")
+      .class(
+        traceCollapsibleContentClass,
+        options.animated === true && traceCollapsibleAnimatedClass,
       ),
-    ],
   );
+  return panel === undefined
+    ? undefined
+    : h.div
+        .attr("data-slot", "trace-collapsible-content-inner")
+        .forward(mergeClass(traceCollapsibleContentInnerClass))
+        .forward((inner) => panel.children(inner));
+};
 
-export type TraceCollapsibleContentConfig<M> = TracePartConfig<M> &
-  Readonly<{
-    disclosure: Pick<Disclosure.DisclosureAttributes<M>, "panel">;
-  }>;
-
-const traceCollapsibleContent = <M>(
-  config: TraceCollapsibleContentConfig<M>,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [
-      ...config.disclosure.panel,
-      h.Class(traceCollapsibleContentClass),
-      h.DataAttribute("slot", "trace-collapsible-content"),
-      ...(config.attributes ?? []),
-    ],
-    [
-      h.div(
-        [
-          h.Class(cn(traceCollapsibleContentInnerClass, config.className)),
-          h.DataAttribute("slot", "trace-collapsible-content-inner"),
-        ],
-        children,
-      ),
-    ],
-  );
-
-export type TraceCollapsibleConfig<M> = TracePartConfig<M> &
-  Omit<Disclosure.ViewConfig<M>, "toView"> &
-  Readonly<{
-    keepMounted?: boolean;
-    isAnimated?: boolean;
-    triggerClass?: string;
-    contentClass?: string;
-  }>;
-
-export type TraceCollapsibleChildren = Readonly<{
-  trigger: ReadonlyArray<Child>;
-  content: ReadonlyArray<Child>;
+export type TraceCollapsibleOptions<
+  M,
+  T extends View.Children<M>,
+  C extends View.Children<M>,
+> = Readonly<{
+  /** Names this collapsible among its parent's; required when there are several. */
+  key?: string;
+  open: boolean;
+  /** The message for the open state the user asked for. Store it and pass it back as `open`. */
+  onToggle: (open: boolean) => M;
+  disabled?: boolean;
+  /** Keep the closed panel in the page, hidden and inert, so nested state survives. */
+  keepMounted?: boolean;
+  /** Animate the panel's height as it opens and closes. */
+  animated?: boolean;
+  className?: string;
+  triggerClass?: string;
+  contentClass?: string;
+  trigger: T;
+  content: C;
 }>;
 
-/** Controlled disclosure: store isOpen in the parent Model and handle onToggle in update.
- * keepMounted retains closed content; isAnimated retains it for height transitions. */
-const traceCollapsible = <M>(
-  config: TraceCollapsibleConfig<M>,
-  children: TraceCollapsibleChildren,
-  h: HtmlBuilder<M>,
-): Html =>
-  Disclosure.view(
-    {
-      id: config.id,
-      isOpen: config.isOpen,
-      onToggle: config.onToggle,
-      isDisabled: config.isDisabled,
-      ariaLabel: config.ariaLabel,
-      ariaLabelledBy: config.ariaLabelledBy,
-      toView: (disclosure) =>
-        h.div(
-          [
-            h.Class(cn(traceCollapsibleClass, config.className)),
-            h.DataAttribute("slot", "trace-collapsible"),
-            ...(config.attributes ?? []),
-          ],
-          [
-            traceCollapsibleTrigger(
-              { className: config.triggerClass, disclosure },
-              children.trigger,
-              h,
-            ),
-            config.isAnimated
-              ? disclosure.animatePanel(
-                  traceCollapsibleContent(
-                    { className: config.contentClass, disclosure },
-                    children.content,
-                    h,
-                  ),
-                )
-              : config.isOpen || config.keepMounted
-                ? traceCollapsibleContent(
-                    {
-                      className: config.contentClass,
-                      disclosure,
-                      attributes: config.isOpen
-                        ? []
-                        : [h.Hidden(true), h.Inert(true), h.AriaHidden(true)],
-                    },
-                    children.content,
-                    h,
-                  )
-                : h.empty,
-          ],
-        ),
+/** Controlled disclosure on `effect/ui/kit`'s Collapsible: store `open` in the
+ *  parent Model and handle `onToggle` in `update`. */
+const TraceCollapsible = <M, T extends View.Children<M>, C extends View.Children<M>>(
+  h: Html.H<M>,
+  options: TraceCollapsibleOptions<M, T, C>,
+) =>
+  KitCollapsible(h, {
+    ...(options.key === undefined ? {} : { key: options.key }),
+    props: {
+      open: options.open,
+      ...(options.disabled === undefined ? {} : { disabled: options.disabled }),
+      ...(options.keepMounted === undefined ? {} : { keepMounted: options.keepMounted }),
     },
-    h,
-  );
+    onEmit: {
+      Toggled: ({ open }) => options.onToggle(open),
+      Settled: () => undefined,
+    },
+    view: (collapsible) =>
+      collapsible
+        .root(h.div.attr("data-slot", "trace-collapsible"))
+        .class(cn(traceCollapsibleClass, options.className))
+        .children(
+          CollapsibleTrigger(h, collapsible).class(options.triggerClass).children(options.trigger),
+          CollapsibleContent(h, collapsible, options.animated === true ? { animated: true } : {})
+            ?.class(options.contentClass)
+            .children(options.content),
+        ),
+  });
 
-/** Foldkit port of shadcn/ui's Base UI Trace (base-nova styling).
+/** Effect UI port of shadcn/ui's Base UI Trace (base-nova styling).
  * https://ui.shadcn.com/docs/components/base/trace */
-export const Trace = Object.assign(traceContainer, {
-  line: traceLine,
-  icon: traceIcon,
-  title: traceTitle,
-  description: traceDescription,
-  collapsible: traceCollapsible,
-  collapsibleTrigger: traceCollapsibleTrigger,
-  collapsibleContent: traceCollapsibleContent,
+export const Trace = Object.assign(TraceRoot, {
+  Line,
+  Icon,
+  Title,
+  Description,
+  Collapsible: TraceCollapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
 });

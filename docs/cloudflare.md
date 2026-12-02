@@ -8,7 +8,7 @@ Infrastructure is declared with Alchemy v2. The stack is an Effect program in `s
 Browser / client
           │
           ▼
-Website (Cloudflare.Website.Foldkit) ── static assets
+Website (Cloudflare.Website.Vite) ── static assets
           │ <base>api/*, runWorkerFirst
           ▼
 edge.ts ── service binding ── Api Worker ◀── direct client (workers.dev)
@@ -17,7 +17,7 @@ edge.ts ── service binding ── Api Worker ◀── direct client (worker
                                    └── D1 / Durable Objects / AI, when added
 ```
 
-The Website is a `Cloudflare.Website.Foldkit` with `env: { API: Api, BASE_PATH }` and `assets.runWorkerFirst: ["<base>api/*"]`, where the base path is `/` unless `BASE_PATH` sets a prefix. The API is a `Cloudflare.Worker` that keeps Alchemy's default `workersDev: true`, which gives it a stable workers.dev URL and per-version preview URLs. `edge.ts` gets its env type from `Cloudflare.InferEnv<typeof App>` and only forwards requests to the binding, stripping the base path first. Routing and business logic live in the API. The typed RPC endpoint, `POST /api/rpc`, needs no edge changes: it matches `<base>api/*` like any other API route, and the UI posts to `${import.meta.env.BASE_URL}api/rpc`.
+The Website is a `Cloudflare.Website.Vite` with `env: { API: Api, BASE_PATH }`, `assets.runWorkerFirst: ["<base>api/*"]`, and `assets.notFoundHandling: "single-page-application"`, so unmatched paths serve `index.html` for client-side routes, where the base path is `/` unless `BASE_PATH` sets a prefix. The API is a `Cloudflare.Worker` that keeps Alchemy's default `workersDev: true`, which gives it a stable workers.dev URL and per-version preview URLs. `edge.ts` gets its env type from `Cloudflare.InferEnv<typeof App>` and only forwards requests to the binding, stripping the base path first. Routing and business logic live in the API. The typed RPC endpoint, `POST /api/rpc`, needs no edge changes: it matches `<base>api/*` like any other API route, and the UI posts to `${import.meta.env.BASE_URL}api/rpc`.
 
 Both Workers are public. When the product needs protected operations, enforce authentication and authorization in the API, since requests can arrive directly or through the Website.
 
@@ -88,7 +88,7 @@ Turn verified identity into a platform-independent, request-scoped service and c
 
 ## Optional: SSR and prerendering
 
-The Website serves a client-rendered Foldkit app from static assets. Foldkit's Vite plugin can also render pages on the server: `foldkit({ ssr: { serverEntry, clientEntry, build } })` takes a server entry such as `src/ui/entry.server.ts` that exports `renderPage` and `renderDocument`, built with `Server` from `foldkit/experimental`. `build: { prerender: true }` writes static HTML for the paths the entry exports as `prerenderPaths`. The client entry then calls `Runtime.hydrate` instead of `Runtime.run`, and the source tree drops `index.html`. See `examples/ssr` and `examples/ssg` in the Foldkit repository (`repos/foldkit/` after `mise run foldkit:source`).
+The Website serves a client-rendered Effect UI app from static assets. Effect UI can also render on the server: `HtmlServer` renders a component to HTML, `effect/ui/html/HtmlServerVite` serves pages from a Vite build, and the client entry hydrates what the server rendered with `HtmlHydrate` instead of mounting with `BrowserHost`. See the server rendering guide in `node_modules/effect/ai-docs/src/90_ui/09_server/` (`10_server-rendering.ts`, `20_hydration.ts`), and the source in `repos/effect/packages/effect/src/ui/` after `mise run effect-ui:source`.
 
 This is a variant, not the default. Prerendered pages can still ship as assets. Rendering at request time needs the Website Worker to run the server bundle for page requests instead of only forwarding `/api/*`, which changes `edge.ts` and `runWorkerFirst` and adds hydration checks. Plan it as its own change.
 

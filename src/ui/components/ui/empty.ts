@@ -1,8 +1,6 @@
-import type { Html, HtmlBuilder } from "foldkit/html";
+import type { Html } from "effect/ui/html";
 
-type Child = Html | string;
-
-import { cn } from "@/lib/utils";
+import { cn, mergeClass } from "@/lib/utils";
 
 export const emptyClass =
   "gap-4 rounded-xl border-dashed p-6 flex w-full min-w-0 flex-1 flex-col items-center justify-center text-center text-balance";
@@ -28,83 +26,25 @@ export const emptyDescriptionClass =
 export const emptyContentClass =
   "gap-2.5 text-sm flex w-full max-w-sm min-w-0 flex-col items-center text-balance";
 
-type StyleConfig = Readonly<{ className?: string }>;
+const part = <M>(h: Html.H<M>, slot: string, base: string) =>
+  h.div.attr("data-slot", slot).forward(mergeClass(base));
 
-type EmptyMediaConfig = Readonly<{ variant?: EmptyMediaVariant; className?: string }>;
+const EmptyRoot = <M>(h: Html.H<M>) => part(h, "empty", emptyClass);
 
-const emptyContainer = <M>(
-  config: StyleConfig,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div([h.Class(cn(emptyClass, config.className)), h.DataAttribute("slot", "empty")], children);
+const Header = <M>(h: Html.H<M>) => part(h, "empty-header", emptyHeaderClass);
 
-const emptyHeader = <M>(
-  config: StyleConfig,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [h.Class(cn(emptyHeaderClass, config.className)), h.DataAttribute("slot", "empty-header")],
-    children,
-  );
+const Media = <M>(h: Html.H<M>, options: Readonly<{ variant?: EmptyMediaVariant }> = {}) =>
+  h.div
+    .attrs({ "data-slot": "empty-icon", "data-variant": options.variant ?? "default" })
+    .forward(mergeClass(cn(emptyMediaClass, emptyMediaVariants[options.variant ?? "default"])));
 
-const emptyMedia = <M>(
-  config: EmptyMediaConfig,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [
-      h.Class(
-        cn(emptyMediaClass, emptyMediaVariants[config.variant ?? "default"], config.className),
-      ),
-      h.DataAttribute("slot", "empty-icon"),
-      h.DataAttribute("variant", config.variant ?? "default"),
-    ],
-    children,
-  );
+const Title = <M>(h: Html.H<M>) => part(h, "empty-title", emptyTitleClass);
 
-const emptyTitle = <M>(
-  config: StyleConfig,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [h.Class(cn(emptyTitleClass, config.className)), h.DataAttribute("slot", "empty-title")],
-    children,
-  );
+const Description = <M>(h: Html.H<M>) => part(h, "empty-description", emptyDescriptionClass);
 
-const emptyDescription = <M>(
-  config: StyleConfig,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [
-      h.Class(cn(emptyDescriptionClass, config.className)),
-      h.DataAttribute("slot", "empty-description"),
-    ],
-    children,
-  );
+const Content = <M>(h: Html.H<M>) => part(h, "empty-content", emptyContentClass);
 
-const emptyContent = <M>(
-  config: StyleConfig,
-  children: ReadonlyArray<Child>,
-  h: HtmlBuilder<M>,
-): Html =>
-  h.div(
-    [h.Class(cn(emptyContentClass, config.className)), h.DataAttribute("slot", "empty-content")],
-    children,
-  );
-
-/** Styled empty state — `Empty.header`, `Empty.media`, `Empty.title`,
- *  `Empty.description`, `Empty.content` sub-builders. Mirrors the shadcn v4
- *  `empty.tsx`. */
-export const Empty = Object.assign(emptyContainer, {
-  header: emptyHeader,
-  media: emptyMedia,
-  title: emptyTitle,
-  description: emptyDescription,
-  content: emptyContent,
-});
+/** Styled empty state with `Empty.Header`, `Empty.Media`, `Empty.Title`,
+ *  `Empty.Description` and `Empty.Content` parts. Mirrors the shadcn v4
+ *  `empty.tsx`. Each part returns its builder: chain `.children(...)`. */
+export const Empty = Object.assign(EmptyRoot, { Header, Media, Title, Description, Content });

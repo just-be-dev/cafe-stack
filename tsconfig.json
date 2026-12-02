@@ -9,6 +9,7 @@
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "strict": true,
+    "exactOptionalPropertyTypes": true,
     "skipLibCheck": true,
     "noUncheckedIndexedAccess": true,
     "paths": { "@/*": ["./src/ui/*"] },
@@ -17,7 +18,12 @@
       {
         "name": "@effect/language-service",
         "allowedDuplicatedPackages": ["effect-oxlint"],
+        "allowedExperimentalApis": ["@effect/ui-devtools"],
         "overrides": [
+          {
+            "include": ["src/ui/**/*.ts"],
+            "options": { "allowedUnstableApis": ["effect/ui"] }
+          },
           {
             "include": ["src/ui/**/command.ts", "src/platform/cloudflare/api.ts"],
             "options": { "allowedUnstableApis": ["effect/http"] }
@@ -36,7 +42,7 @@
           },
           {
             "include": ["src/**/*.test.ts"],
-            "options": { "allowedUnstableApis": ["@effect/vitest"] }
+            "options": { "allowedUnstableApis": ["effect/ui", "@effect/vitest"] }
           },
           {
             "include": ["src/api.test.ts", "src/rpc.test.ts", "src/ui/api.test.ts"],

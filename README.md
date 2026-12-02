@@ -1,8 +1,8 @@
-# Effect · Cloudflare · Foldkit template
+# Effect · Cloudflare · Effect UI template
 
-A starter for TypeScript apps on Cloudflare, built with Effect 4, Foldkit, Bun, mise, and Alchemy v2.
+A starter for TypeScript apps on Cloudflare, built with Effect 4, [Effect UI](https://ui.effect.website), Bun, mise, and Alchemy v2.
 
-It comes with a Foldkit page (a counter and a typed RPC call), a small Effect service, a `GET /api/health` route, a typed Effect RPC endpoint at `POST /api/rpc`, and an Alchemy stack with two Workers: a Website that serves the UI and an API. Both Workers send logs and traces to Workers Observability, and the API's Effect spans show up in Cloudflare's trace view.
+It comes with an Effect UI page (a counter and a typed RPC call), a small Effect service, a `GET /api/health` route, a typed Effect RPC endpoint at `POST /api/rpc`, and an Alchemy stack with two Workers: a Website that serves the UI and an API. Both Workers send logs and traces to Workers Observability, and the API's Effect spans show up in Cloudflare's trace view.
 
 ```sh
 mise trust && mise install
@@ -26,22 +26,24 @@ src/
     boundary.test.ts             keeps platform imports out of domain code
     cloudflare/{stack,api,edge}.ts  resources, API Worker, forwarding edge
   ui/
-    entry.ts                     runtime boot, provides the RPC client
+    entry.ts                     mounts the app, provides the RPC client
     api.ts / api.test.ts         typed RPC client and Command tests
-    main.ts                      Model, Messages, Commands, update, view
+    App.ts                       root component: Model, Messages, Commands,
+                                 update, view
+    App.story.test.ts / App.scene.test.ts  update and view tests
     styles.css                   light/dark Tailwind theme
-    components/ui/               foldcn badge, bubble, button, empty,
-                                 input, message, and textarea
-    lib/utils.ts                 `cn` class helper
-    story.test.ts / scene.test.ts  update and view tests
-    AGENTS.md                    Foldkit conventions
+    components/ui/               styled badge, bubble, button, empty, input,
+                                 message, textarea, and Trace on
+                                 effect/ui/kit
+    lib/utils.ts                 `cn` and `mergeClass` class helpers
+    AGENTS.md                    Effect UI conventions and upgrades
 e2e/
   *.spec.ts                      Playwright and axe tests of the built UI
   api.ts                         serves the real API routes to the page
   page.ts                        shared page checks (clean boot, CSP, focus)
 ```
 
-Root files configure Bun, mise, Node.js, TypeScript (checked by tsrs), Zed and Neovim language servers, Vite, Vitest with `@effect/vitest`, Playwright, Oxlint/Oxfmt, foldcn, the Foldkit DevTools MCP server, and dependency patches.
+Root files configure Bun, mise, Node.js, TypeScript (checked by tsrs), Zed and Neovim language servers, Vite, Vitest with `@effect/vitest`, Playwright, Oxlint/Oxfmt, the Effect UI DevTools MCP server, and dependency patches.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs `mise run check` and `mise run build` on pushes to `main` and on pull requests, then the Playwright suite in Chromium and WebKit in a separate `browser` job. It doesn't deploy and needs no secrets. The browser tests serve the UI with `vite preview` and answer `/api/*` with the real routes in the test process, so native Worker, D1, Durable Object, and AI behavior still needs checks under `mise run dev`.
 
@@ -94,5 +96,5 @@ After a deploy, request `/api/health` and open **Workers & Pages → App / Api �
 | [Cloudflare](docs/cloudflare.md)          | Alchemy phases, Worker topology, telemetry, state, D1   |
 | [Guardrails](docs/guardrails.md)          | Boundaries, security, verification, what needs approval |
 | [Agent instructions](AGENTS.md)           | Rules for agents working in this repo                   |
-| [UI agent instructions](src/ui/AGENTS.md) | Foldkit architecture, testing, components, upgrades     |
+| [UI agent instructions](src/ui/AGENTS.md) | Effect UI architecture, testing, components, upgrades   |
 | [Dependency patches](patches/README.md)   | Patch policy and retired patches                        |
