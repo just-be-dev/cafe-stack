@@ -82,7 +82,7 @@ Effect and its platform packages are aligned at `4.2.0` through exact overrides;
 
 Some dependencies aren't imported anywhere in `src/` but are still needed: `@effect/platform-node` is a peer of `@effect/ui-devtools`, whose Vite plugin runs the DevTools server on Node APIs, `@effect/platform-bun` is loaded by the Alchemy CLI when it runs under Bun, and `@types/bun` supplies the `fetch` types the tests use.
 
-The workerd override is `1.20261129.1`; Alchemy's Cloudflare runtime currently pins an older build. Revisit the override whenever you upgrade Alchemy and smoke-test both local Workers.
+The workerd override is `1.20261201.1`; Alchemy's Cloudflare runtime currently pins an older build. Revisit the override whenever you upgrade Alchemy and smoke-test both local Workers.
 
 ## AI and durable workflows
 

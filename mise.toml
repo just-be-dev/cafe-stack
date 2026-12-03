@@ -92,4 +92,4 @@ run = 'bun patch --commit "node_modules/${usage_package}"'
 
 [tools]
 bun = "1.4.5"
-node = "24.18.1"
+node = "24.23.0"
