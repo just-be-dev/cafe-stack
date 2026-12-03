@@ -17,13 +17,13 @@
     "prepare": "effect-tsgo patch --tsrs --no-typescript"
   },
   "dependencies": {
-    "@alchemy.run/cloudflare": "2.0.0-beta.87",
-    "@alchemy.run/frontend-frameworks": "2.0.0-beta.87",
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
     "@effect/platform-bun": "4.2.0",
     "@fontsource-variable/inter": "5.3.0",
     "@fontsource/ibm-plex-mono": "5.3.0",
     "@tailwindcss/vite": "4.3.5",
-    "alchemy": "2.0.0-beta.87",
+    "alchemy": "2.0.0-beta.88",
     "cn": "0.5.2",
     "effect": "4.2.0",
     "tailwindcss": "4.3.5",
@@ -42,7 +42,7 @@
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "tsrs": "7.1.0-beta.tsrs7",
-    "vite": "8.4.0",
+    "vite": "8.4.1",
     "vitest": "5.1.2"
   },
   "overrides": {
