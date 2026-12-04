@@ -38,7 +38,7 @@ Effect 4 is a stable release; older guides that call it a pre-release are out of
 - `src/platform/boundary.test.ts`: the authoritative dependency-direction check for backend code, the UI, and `e2e/`. The lint overrides mirror it for editor feedback; the test also resolves paths exactly, including `@/`, and scans backend code for Cloudflare globals. Change both together.
 - `patches/`: Bun patches, documented in `patches/README.md`. None are active right now.
 
-The `@effect/tsgo` Oxlint presets aren't enabled. `@effect/tsgo` `0.67.4` supports the pinned Oxlint, and `effect-tsgo --tsrs-lint oxlint --type-aware` could run them on tsrs, but the same Effect diagnostics already run during `tsrs --noEmit`, so enabling them would report each finding twice.
+The `@effect/tsgo` Oxlint presets aren't enabled. `@effect/tsgo` `0.74.4` supports the pinned Oxlint, and `effect-tsgo --tsrs-lint oxlint --type-aware` could run them on tsrs, but the same Effect diagnostics already run during `tsrs --noEmit`, so enabling them would report each finding twice.
 
 Effect Solutions guides are useful, but check their imports and patch commands against the installed Effect 4 and native compiler.
 
