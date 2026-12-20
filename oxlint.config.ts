@@ -1,5 +1,5 @@
 import { defineConfig } from "oxlint";
-import effect from "@mpsuesser/oxlint-plugin-effect";
+import effect from "@enfect/oxlint";
 
 // Mirrors src/platform/boundary.test.ts, which stays the authoritative check: it also resolves
 // paths exactly and scans for Cloudflare globals. Keep the two in sync.
