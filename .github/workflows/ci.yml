@@ -24,7 +24,7 @@ jobs:
           persist-credentials: false
 
       # Bun's package cache, restored before mise runs the install hook.
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
@@ -33,7 +33,7 @@ jobs:
       # Installs the Bun and Node.js pinned in mise.toml (cached by the action).
       # mise's postinstall hook also runs `bun install --frozen-lockfile`, but a
       # failing hook only logs a warning and `mise install` still succeeds.
-      - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
       # The step that enforces the lockfile: it fails when package.json and
       # bun.lock disagree. A no-op when the hook already installed cleanly.
@@ -54,13 +54,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.bun/install/cache
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
 
-      - uses: jdx/mise-action@6612f0ef07ed2a736cd1e00a94a065522dd41195 # v5.2.5
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
 
       - run: bun install --frozen-lockfile
 

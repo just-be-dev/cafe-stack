@@ -22,7 +22,7 @@
         "overrides": [
           {
             "include": ["src/ui/**/*.ts"],
-            "options": { "allowedUnstableApis": ["effect/ui"] }
+            "options": { "allowedExperimentalApis": ["effect/ui", "@effect/ui-devtools"] }
           },
           {
             "include": ["src/ui/**/command.ts", "src/platform/cloudflare/api.ts"],
@@ -42,7 +42,10 @@
           },
           {
             "include": ["src/**/*.test.ts"],
-            "options": { "allowedUnstableApis": ["effect/ui", "@effect/vitest"] }
+            "options": {
+              "allowedExperimentalApis": ["effect/ui"],
+              "allowedUnstableApis": ["@effect/vitest"]
+            }
           },
           {
             "include": ["src/api.test.ts", "src/rpc.test.ts", "src/ui/api.test.ts"],
